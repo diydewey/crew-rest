@@ -1,5 +1,5 @@
 // Offline cache: the app files load from the network when it answers within 3 s, otherwise from the cache.
-const CACHE = "crew-rest-v8";
+const CACHE = "crew-rest-v9";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png", "favicon-64.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
