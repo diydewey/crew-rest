@@ -57,14 +57,9 @@ button:disabled { border-color:#666; color:#777; }
 
 #bar { display:flex; gap:12px; padding:8px 14px; border-top:1.5px solid #888; }
 #bar button { flex:1; height:54px; display:flex; align-items:center; justify-content:center; }
-#bar #bResetAll { flex:1.5; padding:0 4px; color:var(--grn); font-size:calc(var(--s) * 19); white-space:nowrap; }
+#bar #bResetAll { flex:1.6; padding:0 4px; color:var(--grn); font-size:calc(var(--s) * 22); white-space:nowrap; }
 #bar svg { width:38px; height:38px; stroke:var(--grn); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
-/* big view */
-body.big #ctl, body.big #inputs, body.big #calc, body.big #bar { display:none; }
-body.big .slot .rng { font-size:calc(var(--s) * 56); } body.big .slot .dur { font-size:calc(var(--s) * 40); } body.big .slot .hd div { font-size:calc(var(--s) * 32); }
-#bigHint { display:none; text-align:center; color:var(--dim); font-size:calc(var(--s) * 14); padding:6px 0 10px; }
-body.big #bigHint { display:block; }
 
 /* screens */
 .scr { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
@@ -131,7 +126,6 @@ body.big #bigHint { display:block; }
 <body>
 
 <div id="slots"></div>
-<div id="bigHint">Tap to exit</div>
 
 <div id="ctl">
   <button id="reset">RESET</button>
@@ -153,7 +147,6 @@ body.big #bigHint { display:block; }
 <div id="bar">
   <button id="bResetAll">RESET ALL</button>
   <button id="bAlarm" aria-label="Alarm"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 13l2 2 4-4M5 3L2 6M19 3l3 3"/></svg></button>
-  <button id="bBig" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M4 4l6 6M20 9V4h-5M20 4l-6 6M4 15v5h5M4 20l6-6M20 15v5h-5M20 20l-6-6"/></svg></button>
   <button id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><path d="M15 4v4M9 10v4M17 16v4"/></svg></button>
 </div>
 
@@ -217,7 +210,7 @@ body.big #bigHint { display:block; }
 </div>
 
 <script>
-const APP_VER = "1.3.0";
+const APP_VER = "1.3.1";
 const $ = s => document.querySelector(s);
 const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:15 };
 const KEY = "crewrest.v1";
@@ -360,7 +353,6 @@ $("#iFLT").onclick = () => keypad({ title:"FLIGHT TIME", h:Math.floor(S.flt / 60
   ok:v => { if (v > 0) { S.flt = v; S.fltSet = true; } } });
 
 $("#slots").onclick = e => {
-  if (document.body.classList.contains("big")) { document.body.classList.remove("big"); sizeUp(); return; }
   const el = e.target.closest(".slot"); if (!el || S.n < 2) return;
   const i = +el.dataset.i, r = slots(), s = r.list[i];
   const max = Math.max(0, r.ttl - lockedSum(i));
@@ -380,8 +372,6 @@ $("#reset").onclick = () => { S.locks = {}; S.n = S.set.slotsStart; render(); };
 $("#bResetAll").onclick = () => {
   if (confirm("Reset take-off, flight time and all slots to defaults?")) { S = { set:S.set, ...newFlight(S.set.slotsStart) }; render(); }
 };
-$("#bBig").onclick = () => { document.body.classList.add("big"); sizeUp(); };
-$("#bigHint").onclick = () => { document.body.classList.remove("big"); sizeUp(); };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { b.closest(".scr").classList.remove("on"); render(); });
 
 // ---- settings ----
