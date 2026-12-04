@@ -15,7 +15,7 @@
 <style>
 :root { --bg:#262626; --line:#e8e8e8; --dim:#777; --grn:#22e05a; --cyn:#19d3e6; --red:#ff5a5a; --s:calc(min(1vw, 5.2px) / 3.75); }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
-html, body { margin:0; height:100%; background:var(--bg); color:#fff;
+html, body { margin:0; height:100%; height:100dvh; background:var(--bg); color:#fff;
   font-family:-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif; letter-spacing:.02em; }
 body { display:flex; flex-direction:column; max-width:520px; margin:0 auto; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 button { font:inherit; color:inherit; background:none; border:1.5px solid var(--line); border-radius:16px; cursor:pointer; }
@@ -211,7 +211,7 @@ body.big #bigHint { display:block; }
 </div>
 
 <script>
-const APP_VER = "1.2.0";
+const APP_VER = "1.2.1";
 const $ = s => document.querySelector(s);
 const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:15 };
 const KEY = "crewrest.v1";
@@ -261,13 +261,31 @@ function fitText() {
   });
 }
 // biggest text that still shows every slot without scrolling (never below 65 % of the width-based size; past that, scroll)
+function tooTall() {
+  const sl = $("#slots"), last = sl.lastElementChild, ctl = $("#ctl");
+  if (sl.scrollHeight > sl.clientHeight + 1) return true;
+  // also check the real positions: the last slot must end above the RESET row
+  return !!last && ctl.offsetParent && last.getBoundingClientRect().bottom > ctl.getBoundingClientRect().top - 6;
+}
 function sizeUp() {
-  const top = Math.min(innerWidth / 100, 5.2) / 3.75, sl = $("#slots"), root = document.documentElement.style;
+  const top = Math.min(document.documentElement.clientWidth / 100, 5.2) / 3.75, root = document.documentElement.style;
   let k = 1;
   do { root.setProperty("--s", top * k + "px"); fitText(); k -= 0.02; }
-  while (sl.scrollHeight > sl.clientHeight + 1 && k > 0.65);
+  while (tooTall() && k > 0.65);
 }
-addEventListener("resize", sizeUp);
+// iPhone can settle the screen size (notch, home bar) after the page starts, so re-fit whenever the slot area changes size
+let fitQueued = false;
+const refit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; sizeUp(); }); };
+addEventListener("resize", refit);
+addEventListener("pageshow", refit);
+addEventListener("load", refit);
+if (window.visualViewport) visualViewport.addEventListener("resize", refit);
+// the slot area also changes when sizeUp itself runs, so only re-fit when the screen or notch/home-bar space changed
+let lastKey = "";
+new ResizeObserver(() => {
+  const cs = getComputedStyle(document.body), key = [innerWidth, innerHeight, cs.paddingTop, cs.paddingBottom].join("|");
+  if (key !== lastKey) { lastKey = key; refit(); }
+}).observe($("#slots"));
 
 // ---- render ----
 function render() {
@@ -402,8 +420,8 @@ function drawAl() {
   fitText();
 }
 $("#alBody").onclick = e => { const el = e.target.closest(".aslot"); if (el) { S.alSlot = +el.dataset.i; drawAl(); } };
-$("#alM").onclick = () => { S.set.alarmMin = Math.max(0, S.set.alarmMin - 5); drawAl(); };
-$("#alP").onclick = () => { S.set.alarmMin = Math.min(120, S.set.alarmMin + 5); drawAl(); };
+$("#alM").onclick = () => { S.set.alarmMin = Math.max(0, S.set.alarmMin - 1); drawAl(); };
+$("#alP").onclick = () => { S.set.alarmMin = Math.min(120, S.set.alarmMin + 1); drawAl(); };
 $("#bAlarm").onclick = () => { drawAl(); $("#al").classList.add("on"); };
 $("#setAl").onclick = () => {
   location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("Crew Rest Alarm")
