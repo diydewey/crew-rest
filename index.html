@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crew Rest">
+<meta name="theme-color" content="#262626">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon-64.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Crew Rest</title>
+<style>
+:root { --bg:#262626; --line:#e8e8e8; --dim:#777; --grn:#22e05a; --cyn:#19d3e6; --red:#ff5a5a; --s:calc(min(1vw, 5.2px) / 3.75); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+html, body { margin:0; height:100%; background:var(--bg); color:#fff;
+  font-family:-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif; letter-spacing:.02em; }
+body { display:flex; flex-direction:column; max-width:520px; margin:0 auto; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+button { font:inherit; color:inherit; background:none; border:1.5px solid var(--line); border-radius:16px; cursor:pointer; }
+button:disabled { border-color:#666; color:#777; }
+.grn { color:var(--grn); } .cyn { color:var(--cyn); } .red { color:var(--red); }
+
+/* main */
+#slots { flex:1; min-height:0; overflow-y:auto; padding:8px 14px; display:flex; flex-direction:column; gap:8px; }
+#slots > :first-child { margin-top:auto; } #slots > :last-child { margin-bottom:auto; }
+.slot { flex-shrink:0; border:1.5px solid var(--line); border-radius:14px; overflow:hidden; }
+.slot.mod { border-color:var(--cyn); }
+.slot .hd { display:flex; border-bottom:1.5px solid var(--line); }
+.slot.mod .hd { border-color:var(--cyn); }
+.slot .hd div { padding:2px 0; text-align:center; font-size:calc(var(--s) * 24); }
+.slot .hd .n { width:27%; border-right:1.5px solid var(--line); }
+.slot.mod .hd .n { border-color:var(--cyn); }
+.slot .hd .t { flex:1; color:var(--grn); }
+.slot .bd { text-align:center; padding:2px 0 4px; line-height:1.15; color:var(--grn); }
+.slot .rng { font-size:calc(var(--s) * 50); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.slot .dur { font-size:calc(var(--s) * 30); }
+.slot.mod .dur { color:var(--cyn); }
+.msg { text-align:center; color:var(--red); font-size:calc(var(--s) * 18); }
+
+#ctl { display:flex; gap:12px; padding:4px 14px 8px; }
+#ctl #reset { flex:1.25; height:52px; font-size:calc(var(--s) * 24); color:var(--grn); }
+#ctl #reset:disabled { color:#777; }
+#ctl .pm { flex:.8; height:52px; font-size:calc(var(--s) * 38); color:var(--grn); }
+
+.row3 { display:flex; border-top:1.5px solid #888; }
+.row3 > div { flex:1; text-align:center; padding:4px 4px 6px; }
+.row3 .lab { font-size:calc(var(--s) * 23); white-space:nowrap; margin-bottom:1px; }
+.row3 .box { border:1.5px solid var(--line); border-radius:14px; padding:2px 0; font-size:calc(var(--s) * 40); color:var(--grn); font-variant-numeric:tabular-nums; }
+.row3 .val { font-size:calc(var(--s) * 40); font-variant-numeric:tabular-nums; }
+#calc > div + div { border-left:1.5px solid #888; }
+#calc .val { color:var(--cyn); }
+
+#bar { display:flex; gap:12px; padding:8px 14px; border-top:1.5px solid #888; }
+#bar button { flex:1; height:54px; display:flex; align-items:center; justify-content:center; }
+#bar svg { width:38px; height:38px; stroke:var(--grn); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* big view */
+body.big #ctl, body.big #inputs, body.big #calc, body.big #bar { display:none; }
+body.big .slot .rng { font-size:calc(var(--s) * 56); } body.big .slot .dur { font-size:calc(var(--s) * 40); } body.big .slot .hd div { font-size:calc(var(--s) * 32); }
+#bigHint { display:none; text-align:center; color:var(--dim); font-size:calc(var(--s) * 14); padding:6px 0 10px; }
+body.big #bigHint { display:block; }
+
+/* screens */
+.scr { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); z-index:10; max-width:520px; margin:0 auto; }
+.scr.on { display:flex; }
+.top { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1.5px solid #888; font-size:calc(var(--s) * 20); }
+.top .x { border:none; font-size:calc(var(--s) * 30); line-height:1; padding:0 4px; }
+
+/* keypad */
+#kp { justify-content:center; padding-left:22px; padding-right:22px; }
+#kpT { text-align:center; font-size:calc(var(--s) * 22); line-height:1.55; margin-bottom:14px; }
+#kpT .red { font-size:calc(var(--s) * 16); }
+.hm { display:flex; align-items:center; gap:14px; margin-bottom:min(3vh,28px); }
+.hm > div { flex:1; text-align:center; }
+.hm .fld { height:min(15vh,150px); border:1.5px solid var(--line); border-radius:18px; display:flex; align-items:center; justify-content:center;
+  font-size:calc(var(--s) * 46); color:var(--cyn); font-variant-numeric:tabular-nums; }
+.hm .fld.sel { border-color:var(--grn); color:var(--grn); }
+.hm .lab { font-size:calc(var(--s) * 22); color:var(--cyn); margin-top:6px; }
+.hm .lab.sel { color:var(--grn); }
+.keys { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.keys button { height:min(9.5vh,92px); font-size:calc(var(--s) * 34); color:var(--cyn); }
+.keys button:disabled { color:#777; }
+.okc { display:flex; gap:24px; margin-top:min(3.5vh,32px); }
+.okc button { flex:1; height:min(9.5vh,96px); font-size:calc(var(--s) * 26); color:var(--cyn); }
+
+/* settings */
+#setBody { flex:1; overflow-y:auto; padding:16px 22px; display:flex; flex-direction:column; gap:22px; }
+.card { border:1.5px solid var(--line); border-radius:22px; padding:12px 0 16px; }
+.card h3 { margin:0 14px 12px; padding:0 0 10px; font-weight:400; font-size:calc(var(--s) * 19); border-bottom:1.5px solid #888; }
+.card h4 { margin:12px 22px 10px; padding-bottom:3px; font-weight:400; font-size:calc(var(--s) * 18); border-bottom:1.5px solid #888; }
+.step { display:flex; align-items:center; justify-content:center; gap:44px; }
+.step button { border:none; color:var(--grn); font-size:calc(var(--s) * 40); line-height:1; padding:0 10px; }
+.step .v { min-width:100px; text-align:center; border:1.5px solid var(--line); border-radius:22px; padding:10px 0; font-size:calc(var(--s) * 22); color:var(--grn); font-variant-numeric:tabular-nums; }
+.step .v.bare { border:none; color:var(--cyn); }
+.tog { display:flex; align-items:center; justify-content:space-between; margin:0 22px; font-size:calc(var(--s) * 19); }
+.sw { width:76px; height:46px; border-radius:23px; background:#555; position:relative; border:none; }
+.sw::after { content:""; position:absolute; top:7px; left:8px; width:32px; height:32px; border-radius:50%; background:#fff; transition:left .15s; }
+.sw.on { background:#555; } .sw.on::after { left:36px; background:var(--grn); }
+.foot { display:flex; gap:22px; padding:14px 22px; border-top:1.5px solid #888; }
+.foot button { flex:1; height:58px; color:var(--grn); font-size:calc(var(--s) * 18); }
+.ver { text-align:center; color:var(--dim); font-size:calc(var(--s) * 13); }
+
+/* alarm */
+#alBody { flex:1; overflow-y:auto; padding:16px 22px; display:flex; flex-direction:column; justify-content:center; gap:12px; }
+.aslot { display:flex; border:1.5px solid var(--line); border-radius:14px; }
+.aslot.sel { border-color:var(--grn); }
+.aslot .n { width:27%; display:flex; align-items:center; justify-content:center; border-right:1.5px solid var(--line); font-size:calc(var(--s) * 28); }
+.aslot.sel .n { border-color:var(--grn); color:var(--grn); }
+.aslot .r { flex:1; text-align:center; padding:8px 0; font-size:calc(var(--s) * 30); white-space:nowrap; color:var(--grn); line-height:1.35; font-variant-numeric:tabular-nums; }
+.alTop { text-align:center; padding:12px 0; border-bottom:1.5px solid #888; font-size:calc(var(--s) * 20); }
+.alTop .step { gap:56px; margin:6px 0; }
+.wake { border-top:1.5px solid #888; padding:12px 22px 6px; text-align:center; font-size:calc(var(--s) * 19); }
+.wake .cols { display:flex; margin-top:8px; }
+.wake .cols > div { flex:1; } .wake .cols > div + div { border-left:1.5px solid #888; }
+.wake .t { color:var(--cyn); font-size:calc(var(--s) * 34); font-variant-numeric:tabular-nums; }
+#setAl { margin:14px 22px 10px; height:66px; color:var(--grn); font-size:calc(var(--s) * 24); }
+
+/* guide */
+#guideBody { flex:1; overflow-y:auto; padding:10px 22px 24px; font-size:calc(var(--s) * 16); line-height:1.5; user-select:text; -webkit-user-select:text; }
+#guideBody h3 { color:var(--grn); font-weight:500; margin:18px 0 4px; font-size:calc(var(--s) * 18); }
+#guideBody ol, #guideBody ul { padding-left:22px; margin:4px 0; }
+</style>
+</head>
+<body>
+
+<div id="slots"></div>
+<div id="bigHint">Tap to exit</div>
+
+<div id="ctl">
+  <button id="reset">RESET</button>
+  <button class="pm" id="minus">&minus;</button>
+  <button class="pm" id="plus">+</button>
+</div>
+
+<div class="row3" id="inputs">
+  <div><div class="lab">TAKE-OFF</div><div class="box" id="iTO"></div></div>
+  <div><div class="lab">FLT TIME</div><div class="box" id="iFLT"></div></div>
+  <div><div class="lab">LANDING</div><div class="box" id="iLDG"></div></div>
+</div>
+<div class="row3" id="calc">
+  <div><div class="lab">START</div><div class="val" id="cS"></div></div>
+  <div><div class="lab">TTL AVAIL</div><div class="val" id="cT"></div></div>
+  <div><div class="lab">END</div><div class="val" id="cE"></div></div>
+</div>
+
+<div id="bar">
+  <button id="bAlarm" aria-label="Alarm"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 13l2 2 4-4M5 3L2 6M19 3l3 3"/></svg></button>
+  <button id="bBig" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M4 4l6 6M20 9V4h-5M20 4l-6 6M4 15v5h5M4 20l6-6M20 15v5h-5M20 20l-6-6"/></svg></button>
+  <button id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><path d="M15 4v4M9 10v4M17 16v4"/></svg></button>
+</div>
+
+<!-- keypad -->
+<div class="scr" id="kp">
+  <div id="kpT"></div>
+  <div class="hm">
+    <div><div class="fld" id="kH"></div><div class="lab" id="kHl">HR</div></div>
+    <span style="font-size:22px">:</span>
+    <div><div class="fld" id="kM"></div><div class="lab" id="kMl">MIN</div></div>
+  </div>
+  <div class="keys" id="keys"></div>
+  <div class="okc"><button id="kCan">CANCEL</button><button id="kOk">OK</button></div>
+</div>
+
+<!-- settings -->
+<div class="scr" id="set">
+  <div class="top"><span>SETTINGS</span><button class="x" data-close>&times;</button></div>
+  <div id="setBody"></div>
+  <div class="foot"><button id="bGuide">APP GUIDE</button></div>
+  <div class="ver" id="ver"></div>
+</div>
+
+<!-- alarm -->
+<div class="scr" id="al">
+  <div class="top"><span>ALARM MANAGER</span><button class="x" data-close>&times;</button></div>
+  <div class="alTop">ALARM SET
+    <div class="step"><button id="alM">&minus;</button><span class="v" id="alV"></span><button id="alP">+</button></div>
+    MINS BEFORE REST END</div>
+  <div id="alBody"></div>
+  <div class="wake">WAKE UP TIME
+    <div class="cols"><div><div id="wZl">UTC</div><div class="t" id="wZ"></div></div><div><div>DEVICE</div><div class="t" id="wD"></div></div></div>
+  </div>
+  <button id="setAl">SET ALARM</button>
+</div>
+
+<!-- guide -->
+<div class="scr" id="guide">
+  <div class="top"><span>APP GUIDE</span><button class="x" data-close>&times;</button></div>
+  <div id="guideBody">
+    <h3>Main page</h3>
+    <ul>
+      <li>Tap TAKE-OFF, FLT TIME or LANDING to type a time. Changing take-off or flight time moves landing; changing landing moves flight time.</li>
+      <li>START = take-off + rest-start offset. END = landing &minus; rest-end offset. The time between is split evenly across the slots.</li>
+      <li>&minus; / + changes the number of slots.</li>
+      <li>Tap a slot to set its length by hand (blue outline). The other slots share what is left. RST on the keypad puts that slot back to even split. A slot can be set past the max: the keypad and main page show how far the rests run past END.</li>
+      <li>RESET puts every slot back to even split and the slot count back to the start-up number.</li>
+      <li>Everything is saved on the phone, so closing the app keeps the current flight.</li>
+    </ul>
+    <h3>Alarms (one-time setup)</h3>
+    A web app cannot set the iPhone Clock alarm by itself, so SET ALARM hands the time to a Shortcut. Build it once:
+    <ol>
+      <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, name it exactly <b>Crew Rest Alarm</b>.</li>
+      <li>Add action <b>Get Dates from Input</b> (input: Shortcut Input).</li>
+      <li>Add action <b>Create Alarm</b>: time = Dates, label "Crew Rest".</li>
+      <li>In the shortcut's details, turn on <b>Receive input from Share Sheet / Text</b> if asked.</li>
+    </ol>
+    SET ALARM then opens Shortcuts, which adds the alarm in the Clock app at the DEVICE time and comes back. Clock alarms ring in airplane mode and silent mode.
+  </div>
+</div>
+
+<script>
+const APP_VER = "1.2.0";
+const $ = s => document.querySelector(s);
+const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:15 };
+const KEY = "crewrest.v1";
+
+let S = (() => {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.set) { s.set = { ...DEF, ...s.set }; return s; } } catch (e) {}
+  return { set:{ ...DEF }, to:0, flt:1440, n:DEF.slotsStart, locks:{}, alSlot:0 };
+})();
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+const pad = n => String(n).padStart(2, "0");
+const clk = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+const dur = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+const tzTxt = m => "UTC" + (m < 0 ? "−" : "+") + dur(Math.abs(m));
+const zoneLabel = () => S.set.tzOn ? tzTxt(S.set.tzMin) : "UTC";
+
+// ---- calculation ----
+function windowMins() {
+  return { start: S.to + S.set.toOff, end: S.to + S.flt - S.set.ldgOff };
+}
+function lockedSum(skip) {
+  let t = 0; for (const k in S.locks) if (+k < S.n && +k !== skip) t += S.locks[k]; return t;
+}
+function slots() {
+  const { start, end } = windowMins(), ttl = end - start;
+  if (ttl <= 0) return { start, end, ttl, list:[] };
+  for (const k in S.locks) if (+k >= S.n) delete S.locks[k];
+  const lens = [], autos = [];
+  for (let i = 0; i < S.n; i++) if (S.locks[i] == null) autos.push(i);
+  const rem = Math.max(0, ttl - lockedSum(-1));
+  const base = autos.length ? Math.floor(rem / autos.length) : 0;
+  let extra = autos.length ? rem - base * autos.length : 0;
+  for (let i = 0; i < S.n; i++) lens[i] = S.locks[i] != null ? S.locks[i] : base + (extra-- > 0 ? 1 : 0);
+  const list = []; let t = start;
+  for (let i = 0; i < S.n; i++) { list.push({ i, a:t, b:t + lens[i], len:lens[i], mod:S.locks[i] != null }); t += lens[i]; }
+  return { start, end, ttl, list, over: t - end };
+}
+
+// shrink any line that would not fit its box (phone fonts differ), so text never spills or wraps
+function fitText() {
+  document.querySelectorAll(".rng,.dur,.row3 .lab,.row3 .box,.row3 .val,.aslot .r,.wake .t").forEach(e => {
+    if (!e.offsetParent) return;
+    e.style.fontSize = "";
+    const r = document.createRange(); r.selectNodeContents(e);
+    const w = r.getBoundingClientRect().width, room = e.clientWidth - 8;
+    if (w > room) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * room / w + "px";
+  });
+}
+// biggest text that still shows every slot without scrolling (never below 65 % of the width-based size; past that, scroll)
+function sizeUp() {
+  const top = Math.min(innerWidth / 100, 5.2) / 3.75, sl = $("#slots"), root = document.documentElement.style;
+  let k = 1;
+  do { root.setProperty("--s", top * k + "px"); fitText(); k -= 0.02; }
+  while (sl.scrollHeight > sl.clientHeight + 1 && k > 0.65);
+}
+addEventListener("resize", sizeUp);
+
+// ---- render ----
+function render() {
+  const r = slots();
+  $("#slots").innerHTML = r.list.length ? r.list.map(s => `
+    <div class="slot${s.mod ? " mod" : ""}" data-i="${s.i}">
+      <div class="hd"><div class="n">${s.i + 1}</div><div class="t">REST</div></div>
+      <div class="bd"><div class="rng${s.b > r.end ? " red" : ""}">${clk(s.a)} &rarr; ${clk(s.b)}</div><div class="dur">[ ${dur(s.len)} ]</div></div>
+    </div>`).join("") + (r.over > 0 ? `<div class="msg">OVER END BY ${dur(r.over)}</div>` : "")
+    : `<div class="msg">No rest time available<br>check times and offsets</div>`;
+  $("#iTO").textContent = clk(S.to);
+  $("#iFLT").textContent = dur(S.flt);
+  $("#iLDG").textContent = clk(S.to + S.flt);
+  $("#cS").textContent = clk(r.start);
+  $("#cT").textContent = r.ttl > 0 ? dur(r.ttl) : "--:--";
+  $("#cE").textContent = clk(r.end);
+  $("#minus").disabled = S.n <= 1;
+  $("#plus").disabled = S.n >= 8;
+  $("#reset").disabled = !Object.keys(S.locks).length && S.n === S.set.slotsStart;
+  save();
+  sizeUp();
+}
+
+// ---- keypad ----
+let K = null;
+function keypad(o) {
+  // o: { title, h, m, maxH, max (total mins, optional), sub, rst (fn or null), ok(fn(mins)) }
+  K = { ...o, f:"h", buf:{ h:pad(o.h), m:pad(o.m) }, fresh:{ h:true, m:true } };
+  drawKp(); $("#kp").classList.add("on");
+}
+function kpVal() { return { h:+(K.buf.h || 0), m:+(K.buf.m || 0) }; }
+function drawKp() {
+  const v = kpVal(), tot = v.h * 60 + v.m;
+  const bad = v.m > 59 || v.h > K.maxH, over = K.max != null && tot > K.max;
+  $("#kpT").innerHTML = K.title + (K.sub ? "<br>" + K.sub : "") + (bad ? `<br><span class="red">not a valid time</span>`
+    : over ? `<br><span class="red">over the limit by ${dur(tot - K.max)}</span>` : "");
+  $("#kH").textContent = K.buf.h.padStart(2, "0"); $("#kM").textContent = K.buf.m.padStart(2, "0");
+  for (const [id, f] of [["#kH","h"],["#kHl","h"],["#kM","m"],["#kMl","m"]]) $(id).classList.toggle("sel", K.f === f);
+  $("#kOk").disabled = bad;
+  $("#kRst").disabled = !K.rst;
+}
+$("#keys").innerHTML = [7,8,9,4,5,6,1,2,3].map(d => `<button data-d="${d}">${d}</button>`).join("")
+  + `<button data-d="del">DEL</button><button data-d="0">0</button><button data-d="rst" id="kRst">RST</button>`;
+$("#keys").onclick = e => {
+  const d = e.target.dataset.d; if (d == null || !K) return;
+  if (d === "rst") { $("#kp").classList.remove("on"); K.rst(); render(); return; }
+  if (d === "del") { K.buf[K.f] = ""; K.fresh[K.f] = false; drawKp(); return; }
+  if (K.fresh[K.f]) { K.buf[K.f] = ""; K.fresh[K.f] = false; }
+  K.buf[K.f] = (K.buf[K.f] + d).slice(-2);
+  if (K.f === "h" && K.buf.h.length === 2) K.f = "m";
+  drawKp();
+};
+$("#kH").onclick = () => { K.f = "h"; drawKp(); };
+$("#kM").onclick = () => { K.f = "m"; drawKp(); };
+$("#kCan").onclick = () => $("#kp").classList.remove("on");
+$("#kOk").onclick = () => { const v = kpVal(); $("#kp").classList.remove("on"); K.ok(v.h * 60 + v.m); render(); };
+
+const timeKp = (title, mins, ok) => keypad({ title, sub:`[ ${zoneLabel()} ]`, h:Math.floor((((mins % 1440) + 1440) % 1440) / 60), m:((mins % 60) + 60) % 60, maxH:23, ok });
+
+$("#iTO").onclick = () => timeKp("TAKE-OFF", S.to, v => { S.to = v; });
+$("#iLDG").onclick = () => timeKp("LANDING", S.to + S.flt, v => { S.flt = ((v - S.to) % 1440 + 1440) % 1440 || 1440; });
+$("#iFLT").onclick = () => keypad({ title:"FLIGHT TIME", h:Math.floor(S.flt / 60), m:S.flt % 60, maxH:47,
+  ok:v => { if (v > 0) S.flt = v; } });
+
+$("#slots").onclick = e => {
+  if (document.body.classList.contains("big")) { document.body.classList.remove("big"); sizeUp(); return; }
+  const el = e.target.closest(".slot"); if (!el || S.n < 2) return;
+  const i = +el.dataset.i, r = slots(), s = r.list[i];
+  const max = Math.max(0, r.ttl - lockedSum(i));
+  keypad({ title:`MODIFY SLOT ${i + 1}&nbsp; [ REST ]`, sub:`MAX DURATION [ ${dur(max)} ]`, h:Math.floor(s.len / 60), m:s.len % 60, maxH:99, max,
+    rst: S.locks[i] != null ? () => { delete S.locks[i]; } : null,
+    ok: v => {
+      S.locks[i] = v;
+      // keep at least one slot on even split so the slots always fill the window
+      let free = []; for (let j = 0; j < S.n; j++) if (S.locks[j] == null) free.push(j);
+      if (!free.length) { const j = i === S.n - 1 ? S.n - 2 : S.n - 1; delete S.locks[j]; }
+    } });
+};
+
+$("#minus").onclick = () => { if (S.n > 1) { S.n--; render(); } };
+$("#plus").onclick = () => { if (S.n < 8) { S.n++; render(); } };
+$("#reset").onclick = () => { S.locks = {}; S.n = S.set.slotsStart; render(); };
+$("#bBig").onclick = () => { document.body.classList.add("big"); sizeUp(); };
+$("#bigHint").onclick = () => { document.body.classList.remove("big"); sizeUp(); };
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { b.closest(".scr").classList.remove("on"); render(); });
+
+// ---- settings ----
+function stepper(label, key, lo, hi, step, fmt = v => pad(v), bare = false) {
+  return { html:`<div class="step"><button data-k="${key}" data-s="${-step}" data-lo="${lo}" data-hi="${hi}">&minus;</button>
+    <span class="v${bare ? " bare" : ""}">${fmt(S.set[key])}</span>
+    <button data-k="${key}" data-s="${step}" data-lo="${lo}" data-hi="${hi}">+</button></div>`, label };
+}
+function drawSet() {
+  const st = S.set;
+  $("#setBody").innerHTML = `
+    <div class="card"><h3>SLOTS TO DISPLAY ON START</h3>${stepper("", "slotsStart", 1, 8, 1, v => v, true).html}</div>
+    <div class="card"><h3>CALCULATION REFERENCE</h3>
+      <h4>REST START AFTER T/O (MINS)</h4>${stepper("", "toOff", 0, 180, 5).html}
+      <h4>REST END BEFORE LANDING (MINS)</h4>${stepper("", "ldgOff", 0, 180, 5).html}
+    </div>
+    <div class="card"><h3>CALCULATION TIME ZONE REFERENCE</h3>
+      <div class="tog">SET USER TIME ZONE <button class="sw${st.tzOn ? " on" : ""}" data-t="tzOn"></button></div>
+      ${st.tzOn ? `<h4>TIMES ON SCREEN ARE IN</h4>${stepper("", "tzMin", -720, 840, 15, tzTxt).html}` : `<div class="ver" style="margin-top:10px">Times on screen are UTC</div>`}
+    </div>`;
+  $("#ver").textContent = "v" + APP_VER;
+}
+$("#setBody").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.t) S.set[b.dataset.t] = !S.set[b.dataset.t];
+  else { const k = b.dataset.k; S.set[k] = Math.min(+b.dataset.hi, Math.max(+b.dataset.lo, S.set[k] + +b.dataset.s)); }
+  save(); drawSet();
+};
+$("#bSet").onclick = () => { drawSet(); $("#set").classList.add("on"); };
+$("#bGuide").onclick = () => $("#guide").classList.add("on");
+
+// ---- alarm ----
+function drawAl() {
+  const r = slots();
+  if (S.alSlot >= r.list.length) S.alSlot = 0;
+  $("#alV").textContent = pad(S.set.alarmMin);
+  $("#alBody").innerHTML = r.list.map(s => `<div class="aslot${s.i === S.alSlot ? " sel" : ""}" data-i="${s.i}">
+    <div class="n">${s.i + 1}</div><div class="r">REST<br>${clk(s.a)} &rarr; ${clk(s.b)}</div></div>`).join("");
+  const s = r.list[S.alSlot];
+  $("#wZl").textContent = zoneLabel();
+  if (!s) { $("#wZ").textContent = $("#wD").textContent = "--:--"; $("#setAl").disabled = true; return; }
+  const wake = s.b - S.set.alarmMin;
+  const devOff = -new Date().getTimezoneOffset(), zoneOff = S.set.tzOn ? S.set.tzMin : 0;
+  $("#wZ").textContent = clk(wake);
+  $("#wD").textContent = clk(wake - zoneOff + devOff);
+  $("#setAl").disabled = false;
+  save();
+  fitText();
+}
+$("#alBody").onclick = e => { const el = e.target.closest(".aslot"); if (el) { S.alSlot = +el.dataset.i; drawAl(); } };
+$("#alM").onclick = () => { S.set.alarmMin = Math.max(0, S.set.alarmMin - 5); drawAl(); };
+$("#alP").onclick = () => { S.set.alarmMin = Math.min(120, S.set.alarmMin + 5); drawAl(); };
+$("#bAlarm").onclick = () => { drawAl(); $("#al").classList.add("on"); };
+$("#setAl").onclick = () => {
+  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("Crew Rest Alarm")
+    + "&input=text&text=" + encodeURIComponent($("#wD").textContent);
+};
+
+render();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (had) location.reload(); });
+  navigator.serviceWorker.register("sw.js").then(reg => document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update(); }));
+}
+</script>
+</body>
+</html>
