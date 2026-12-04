@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Crew Rest</title>
 <style>
-:root { --bg:#262626; --line:#e8e8e8; --dim:#777; --grn:#22e05a; --cyn:#19d3e6; --red:#ff5a5a; --s:calc(min(1vw, 5.2px) / 3.75); }
+:root { --bg:#262626; --line:#e8e8e8; --dim:#777; --grn:#22e05a; --cyn:#19d3e6; --amb:#ffbf00; --red:#ff5a5a; --s:calc(min(1vw, 5.2px) / 3.75); }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
 html, body { margin:0; height:100%; height:100dvh; background:var(--bg); color:#fff;
   font-family:-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif; letter-spacing:.02em; }
@@ -49,12 +49,15 @@ button:disabled { border-color:#666; color:#777; }
 .row3 > div { flex:1; text-align:center; padding:4px 4px 6px; }
 .row3 .lab { font-size:calc(var(--s) * 23); white-space:nowrap; margin-bottom:1px; }
 .row3 .box { border:1.5px solid var(--line); border-radius:14px; padding:2px 0; font-size:calc(var(--s) * 40); color:var(--grn); font-variant-numeric:tabular-nums; }
+.row3 .box.unset { color:var(--amb); }
+#inputs .val { color:var(--cyn); padding:3.5px 0; }
 .row3 .val { font-size:calc(var(--s) * 40); font-variant-numeric:tabular-nums; }
 #calc > div + div { border-left:1.5px solid #888; }
 #calc .val { color:var(--cyn); }
 
 #bar { display:flex; gap:12px; padding:8px 14px; border-top:1.5px solid #888; }
 #bar button { flex:1; height:54px; display:flex; align-items:center; justify-content:center; }
+#bar #bResetAll { flex:1.5; padding:0 4px; color:var(--grn); font-size:calc(var(--s) * 19); white-space:nowrap; }
 #bar svg { width:38px; height:38px; stroke:var(--grn); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* big view */
@@ -139,7 +142,7 @@ body.big #bigHint { display:block; }
 <div class="row3" id="inputs">
   <div><div class="lab">TAKE-OFF</div><div class="box" id="iTO"></div></div>
   <div><div class="lab">FLT TIME</div><div class="box" id="iFLT"></div></div>
-  <div><div class="lab">LANDING</div><div class="box" id="iLDG"></div></div>
+  <div><div class="lab">LANDING</div><div class="val" id="iLDG"></div></div>
 </div>
 <div class="row3" id="calc">
   <div><div class="lab">START</div><div class="val" id="cS"></div></div>
@@ -148,6 +151,7 @@ body.big #bigHint { display:block; }
 </div>
 
 <div id="bar">
+  <button id="bResetAll">RESET ALL</button>
   <button id="bAlarm" aria-label="Alarm"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 13l2 2 4-4M5 3L2 6M19 3l3 3"/></svg></button>
   <button id="bBig" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M4 4l6 6M20 9V4h-5M20 4l-6 6M4 15v5h5M4 20l6-6M20 15v5h-5M20 20l-6-6"/></svg></button>
   <button id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><path d="M15 4v4M9 10v4M17 16v4"/></svg></button>
@@ -192,11 +196,12 @@ body.big #bigHint { display:block; }
   <div id="guideBody">
     <h3>Main page</h3>
     <ul>
-      <li>Tap TAKE-OFF, FLT TIME or LANDING to type a time. Changing take-off or flight time moves landing; changing landing moves flight time.</li>
+      <li>Tap TAKE-OFF or FLT TIME to type a time. They show orange until you enter them, then green. LANDING (blue) is worked out from them.</li>
       <li>START = take-off + rest-start offset. END = landing &minus; rest-end offset. The time between is split evenly across the slots.</li>
       <li>&minus; / + changes the number of slots.</li>
       <li>Tap a slot to set its length by hand (blue outline). The other slots share what is left. RST on the keypad puts that slot back to even split. A slot can be set past the max: the keypad and main page show how far the rests run past END.</li>
       <li>RESET puts every slot back to even split and the slot count back to the start-up number.</li>
+      <li>RESET ALL (bottom left) puts the whole main page back to defaults: take-off 00:00, flight time 24:00, even slots. Settings are kept.</li>
       <li>Everything is saved on the phone, so closing the app keeps the current flight.</li>
     </ul>
     <h3>Alarms (one-time setup)</h3>
@@ -212,14 +217,15 @@ body.big #bigHint { display:block; }
 </div>
 
 <script>
-const APP_VER = "1.2.2";
+const APP_VER = "1.3.0";
 const $ = s => document.querySelector(s);
 const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:15 };
 const KEY = "crewrest.v1";
 
+const newFlight = n => ({ to:0, flt:1440, toSet:false, fltSet:false, n, locks:{}, alSlot:0 });
 let S = (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.set) { s.set = { ...DEF, ...s.set }; return s; } } catch (e) {}
-  return { set:{ ...DEF }, to:0, flt:1440, n:DEF.slotsStart, locks:{}, alSlot:0 };
+  return { set:{ ...DEF }, ...newFlight(DEF.slotsStart) };
 })();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
@@ -253,7 +259,7 @@ function slots() {
 
 // shrink any line that would not fit its box (phone fonts differ), so text never spills or wraps
 function fitText() {
-  document.querySelectorAll(".rng,.dur,.row3 .lab,.row3 .box,.row3 .val,.aslot .r,.wake .t").forEach(e => {
+  document.querySelectorAll(".rng,.dur,.row3 .lab,.row3 .box,.row3 .val,.aslot .r,.wake .t,#bResetAll").forEach(e => {
     if (!e.offsetParent) return;
     e.style.fontSize = "";
     const r = document.createRange(); r.selectNodeContents(e);
@@ -300,6 +306,8 @@ function render() {
   $("#iTO").textContent = clk(S.to);
   $("#iFLT").textContent = dur(S.flt);
   $("#iLDG").textContent = clk(S.to + S.flt);
+  $("#iTO").classList.toggle("unset", !S.toSet);
+  $("#iFLT").classList.toggle("unset", !S.fltSet);
   $("#cS").textContent = clk(r.start);
   $("#cT").textContent = r.ttl > 0 ? dur(r.ttl) : "--:--";
   $("#cE").textContent = clk(r.end);
@@ -347,10 +355,9 @@ $("#kOk").onclick = () => { const v = kpVal(); $("#kp").classList.remove("on"); 
 
 const timeKp = (title, mins, ok) => keypad({ title, sub:`[ ${zoneLabel()} ]`, h:Math.floor((((mins % 1440) + 1440) % 1440) / 60), m:((mins % 60) + 60) % 60, maxH:23, ok });
 
-$("#iTO").onclick = () => timeKp("TAKE-OFF", S.to, v => { S.to = v; });
-$("#iLDG").onclick = () => timeKp("LANDING", S.to + S.flt, v => { S.flt = ((v - S.to) % 1440 + 1440) % 1440 || 1440; });
+$("#iTO").onclick = () => timeKp("TAKE-OFF", S.to, v => { S.to = v; S.toSet = true; });
 $("#iFLT").onclick = () => keypad({ title:"FLIGHT TIME", h:Math.floor(S.flt / 60), m:S.flt % 60, maxH:47,
-  ok:v => { if (v > 0) S.flt = v; } });
+  ok:v => { if (v > 0) { S.flt = v; S.fltSet = true; } } });
 
 $("#slots").onclick = e => {
   if (document.body.classList.contains("big")) { document.body.classList.remove("big"); sizeUp(); return; }
@@ -370,6 +377,9 @@ $("#slots").onclick = e => {
 $("#minus").onclick = () => { if (S.n > 1) { S.n--; render(); } };
 $("#plus").onclick = () => { if (S.n < 8) { S.n++; render(); } };
 $("#reset").onclick = () => { S.locks = {}; S.n = S.set.slotsStart; render(); };
+$("#bResetAll").onclick = () => {
+  if (confirm("Reset take-off, flight time and all slots to defaults?")) { S = { set:S.set, ...newFlight(S.set.slotsStart) }; render(); }
+};
 $("#bBig").onclick = () => { document.body.classList.add("big"); sizeUp(); };
 $("#bigHint").onclick = () => { document.body.classList.remove("big"); sizeUp(); };
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { b.closest(".scr").classList.remove("on"); render(); });
