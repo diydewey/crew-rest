@@ -152,7 +152,12 @@ button:disabled { border-color:#666; color:#777; }
 #guideBody { flex:1; overflow-y:auto; padding:10px 22px 24px; font-size:calc(var(--sw) * 18); line-height:1.5; user-select:text; -webkit-user-select:text; }
 #guideBody h3 { color:var(--grn); font-weight:500; margin:18px 0 4px; font-size:calc(var(--sw) * 20); }
 #guideBody .getsc { display:block; margin:10px 0; padding:14px 0; text-align:center; border:1.5px solid var(--line); border-radius:16px; color:var(--grn); text-decoration:none; font-size:calc(var(--sw) * 20); }
-#scq { z-index:11; justify-content:center; gap:28px; }
+#scq, #man { z-index:11; justify-content:center; gap:28px; }
+#manT { text-align:center; font-size:calc(var(--sw) * 26); }
+#manV { text-align:center; color:var(--cyn); font-size:calc(var(--sw) * 72); font-variant-numeric:tabular-nums; }
+#man .tz { text-align:center; color:#bbb; font-size:calc(var(--sw) * 19); padding:0 22px; line-height:1.4; }
+#man .okc { margin:0 22px; }
+#man .okc button { font-size:calc(var(--sw) * 30); color:var(--grn); }
 #scqT { text-align:center; font-size:calc(var(--s) * 26); line-height:1.4; padding:0 22px; }
 #scq .okc { margin:0 22px; }
 #scq .okc > * { flex:1; height:min(9.5vh,96px); display:flex; align-items:center; justify-content:center; font-size:calc(var(--s) * 24);
@@ -220,6 +225,14 @@ button:disabled { border-color:#666; color:#777; }
 
 <!-- alarm confirm -->
 <!-- first-time shortcut check -->
+<!-- Android: shown when the Clock app could not be opened -->
+<div class="scr" id="man">
+  <div id="manT">Set a Clock alarm for</div>
+  <div id="manV"></div>
+  <div class="tz">The phone did not let the app set it.<br>Open the Clock app and add it by hand.</div>
+  <div class="okc"><button id="manOk">OK</button></div>
+</div>
+
 <div class="scr" id="scq">
   <div id="scqT">SET ALARM needs the <b>Crew Rest Alarm</b> shortcut on this iPhone.<br><br>Have it?</div>
   <div class="okc"><a class="getsc" data-sc id="scGet">GET SHORTCUT</a><button id="scHave">I HAVE IT</button></div>
@@ -256,7 +269,8 @@ button:disabled { border-color:#666; color:#777; }
     <h3>Opening and updates</h3>
     The app is saved on the phone, so it opens instantly and works with no signal (airplane mode included). Each time it opens with a connection, it checks for a new version in the background. If there is one, it downloads it and reloads itself once (a quick blink). The version is shown at the bottom of Settings.
     <h3>Alarms (one-time setup)</h3>
-    A web app cannot set the iPhone Clock alarm by itself, so SET ALARM hands the time to a Shortcut named <b>Crew Rest Alarm</b>. Get it ready-made:
+    <p><b>Android (Pixel):</b> no setup. SET opens the Clock app with the alarm filled in; save it there and come back. If the phone will not open the Clock app, Crew Rest shows the wake time large so you can add it in the Clock app by hand.</p>
+    <b>iPhone:</b> a web app cannot set the iPhone Clock alarm by itself, so SET ALARM hands the time to a Shortcut named <b>Crew Rest Alarm</b>. Get it ready-made:
     <a class="getsc" data-sc>GET ALARM SHORTCUT</a>
     Tap it, then tap <b>Add Shortcut</b>. Keep the name as it is.
     <br><br>Or build it by hand:
@@ -276,7 +290,8 @@ button:disabled { border-color:#666; color:#777; }
     <h3>Share and install</h3>
     <p>Tap the line below to send the app link by Messages, AirDrop or email:</p>
     <button id="verG" class="verBtn" aria-label="Share app link"><span id="verGT"></span><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></button>
-    <p>To save it as an app on the Home Screen:</p>
+    <p>To save it as an app on an <b>Android</b> phone: open the link in <b>Chrome</b>, tap <b>&#8942;</b> (top right), tap <b>Add to home screen</b> (or <b>Install app</b>), then <b>Install</b>.</p>
+    <p>To save it as an app on an <b>iPhone</b> Home Screen:</p>
     <ol>
       <li>Open the link in <b>Safari</b>.</li>
       <li>Tap the <b>Share</b> button (square with an up arrow; on iOS 26 it is under <b>&middot;&middot;&middot;</b> at the bottom right).</li>
@@ -287,7 +302,7 @@ button:disabled { border-color:#666; color:#777; }
 </div>
 
 <script>
-const APP_VER = "1.3.8";
+const APP_VER = "1.3.9";
 const $ = s => document.querySelector(s);
 const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:18, am18:true, p4On:false, p4First:120, p4Last:120 };
 const KEY = "crewrest.v1";
@@ -580,7 +595,8 @@ function drawAlc() {
 $("#alBody").onclick = e => { const el = e.target.closest(".aslot"); if (el) { S.alSlot = +el.dataset.i; drawAl(); } };
 $("#alM").onclick = () => { S.set.alarmMin = Math.max(0, S.set.alarmMin - 1); drawAlc(); };
 $("#alP").onclick = () => { S.set.alarmMin = Math.min(120, S.set.alarmMin + 1); drawAlc(); };
-$("#bAlarm").onclick = () => { drawAl(); $("#al").classList.add("on"); if (!S.set.scOk) { $("#scq").classList.add("on"); fitText(); } };
+const ANDROID = /Android/i.test(navigator.userAgent);
+$("#bAlarm").onclick = () => { drawAl(); $("#al").classList.add("on"); if (!ANDROID && !S.set.scOk) { $("#scq").classList.add("on"); fitText(); } };
 // shortcut link (iCloud); the "I HAVE IT" answer is kept in the saved settings, so updates and RESET ALL keep it
 const SC_URL = "https://www.icloud.com/shortcuts/672238e1358b49a89124a4ed94dd9f1c";
 document.querySelectorAll("[data-sc]").forEach(a => a.href = SC_URL);
@@ -590,9 +606,33 @@ $("#setAl").onclick = () => { drawAlc(); $("#alc").classList.add("on"); };
 $("#alCan").onclick = () => $("#alc").classList.remove("on");
 $("#alOk").onclick = () => {
   $("#alc").classList.remove("on");
+  const t = $("#wD").textContent;
+  if (ANDROID) return androidAlarm(t);
   location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("Crew Rest Alarm")
-    + "&input=text&text=" + encodeURIComponent($("#wD").textContent);
+    + "&input=text&text=" + encodeURIComponent(t);
 };
+// Android: ask the Clock app to add the alarm (it opens showing the new alarm). If Chrome will not pass the
+// request on, it goes to the fallback address (this page + #alarm=HH:MM) or nothing happens; either way
+// the app then shows the time large so it can be set by hand.
+let manTimer = null;
+function showManual(t) { clearTimeout(manTimer); $("#manV").textContent = t; $("#man").classList.add("on"); }
+function androidAlarm(t) {
+  const [h, m] = t.split(":").map(Number);
+  const back = location.href.split("#")[0] + "#alarm=" + t;
+  location.href = "intent:#Intent;action=android.intent.action.SET_ALARM"
+    + ";i.android.intent.extra.alarm.HOUR=" + h + ";i.android.intent.extra.alarm.MINUTES=" + m
+    + ";S.android.intent.extra.alarm.MESSAGE=" + encodeURIComponent("Crew Rest")
+    + ";B.android.intent.extra.alarm.SKIP_UI=false"
+    + ";S.browser_fallback_url=" + encodeURIComponent(back) + ";end";
+  // the Clock app opening hides this page; if it is still showing after 2.5 s, nothing opened
+  manTimer = setTimeout(() => { if (!document.hidden) showManual(t); }, 2500);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearTimeout(manTimer); });
+addEventListener("hashchange", () => {
+  const mm = location.hash.match(/^#alarm=(\d\d:\d\d)$/);
+  if (mm) { history.replaceState(null, "", location.href.split("#")[0]); showManual(mm[1]); }
+});
+$("#manOk").onclick = () => $("#man").classList.remove("on");
 
 render();
 
