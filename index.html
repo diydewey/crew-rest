@@ -82,7 +82,7 @@ button:disabled { border-color:#666; color:#777; }
 .top .x { border:none; font-size:calc(var(--s) * 30); line-height:1; padding:0 4px; }
 
 /* keypad */
-#kp { justify-content:center; padding-left:22px; padding-right:22px; }
+#kp { z-index:12; justify-content:center; padding-left:22px; padding-right:22px; }
 #kpT { text-align:center; font-size:calc(var(--s) * 22); line-height:1.55; margin-bottom:14px; }
 #kpT .red { font-size:calc(var(--s) * 16); }
 .hm { display:flex; align-items:center; gap:14px; margin-bottom:min(3vh,28px); }
@@ -498,9 +498,9 @@ $("#bResetAll").onclick = () => {
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => { b.closest(".scr").classList.remove("on"); render(); });
 
 // ---- settings ----
-function stepper(label, key, lo, hi, step, fmt = v => pad(v), bare = false) {
+function stepper(label, key, lo, hi, step, fmt = v => pad(v), bare = false, tap = false) {
   return { html:`<div class="step"><button data-k="${key}" data-s="${-step}" data-lo="${lo}" data-hi="${hi}">&minus;</button>
-    <span class="v${bare ? " bare" : ""}">${fmt(S.set[key])}</span>
+    <span class="v${bare ? " bare" : ""}"${tap ? ` data-tap="${key}"` : ""}>${fmt(S.set[key])}</span>
     <button data-k="${key}" data-s="${step}" data-lo="${lo}" data-hi="${hi}">+</button></div>`, label };
 }
 function drawSet() {
@@ -514,8 +514,8 @@ function drawSet() {
     <div class="card"><h3>4+ PERIOD SETTINGS</h3>
       <div class="tog p4"><span${st.p4On ? "" : ' class="grn"'}>DEFAULT</span><button class="sw${st.p4On ? " on" : ""}" data-t="p4On"></button><span${st.p4On ? ' class="grn"' : ""}>CUSTOM</span></div>
       <div class="${st.p4On ? "" : "off"}">
-        <h4>FIRST REST BLOCK (HRS:MINS)</h4>${stepper("", "p4First", 30, 480, 5, dur).html}
-        <h4>LAST REST BLOCK (HRS:MINS)</h4>${stepper("", "p4Last", 30, 480, 5, dur).html}
+        <h4>FIRST REST BLOCK (HRS:MINS)</h4>${stepper("", "p4First", 30, 480, 5, dur, false, true).html}
+        <h4>LAST REST BLOCK (HRS:MINS)</h4>${stepper("", "p4Last", 30, 480, 5, dur, false, true).html}
       </div>
       <div class="ver" style="margin-top:10px">Used when there are 4 or more rest periods</div>
     </div>
@@ -535,6 +535,15 @@ $("#ver").onclick = $("#verG").onclick = async () => {
   } catch (e) {}
 };
 $("#setBody").onclick = e => {
+  // tap a 4+ period block time to type it on the keypad (0:30 - 8:00; RST = 2:00)
+  const t = e.target.closest("[data-tap]");
+  if (t) {
+    const k = t.dataset.tap, v = S.set[k];
+    keypad({ title:k === "p4First" ? "FIRST REST BLOCK" : "LAST REST BLOCK", sub:"[ 00:30 - 08:00 ]", h:Math.floor(v / 60), m:v % 60, maxH:8, max:480,
+      ok:m => { S.set[k] = Math.min(480, Math.max(30, m)); save(); drawSet(); },
+      rst:() => { S.set[k] = DEF[k]; save(); drawSet(); } });
+    return;
+  }
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.t) S.set[b.dataset.t] = !S.set[b.dataset.t];
   else { const k = b.dataset.k; S.set[k] = Math.min(+b.dataset.hi, Math.max(+b.dataset.lo, S.set[k] + +b.dataset.s)); }
