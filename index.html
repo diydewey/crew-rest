@@ -119,10 +119,14 @@ button:disabled { border-color:#666; color:#777; }
 .alTop { text-align:center; padding:12px 0; border-bottom:1.5px solid #888; font-size:calc(var(--s) * 20); }
 .alTop .step { gap:56px; margin:6px 0; }
 #alc { z-index:11; justify-content:center; gap:18px; }
-#alcT { text-align:center; font-size:calc(var(--s) * 24); line-height:1.5; }
-#alc .wake { border-bottom:1.5px solid #888; padding-bottom:12px; }
-#alc .tz { text-align:center; color:#bbb; font-size:calc(var(--s) * 19); padding:0 22px; }
+#alcT { text-align:center; font-size:calc(var(--s) * 28); line-height:1.4; }
+#alc .alTop { font-size:calc(var(--s) * 24); }
+#alc .step .v { font-size:calc(var(--s) * 34); padding:4px 0; }
+#alc .wake { border-bottom:1.5px solid #888; padding-bottom:12px; font-size:calc(var(--s) * 24); }
+#alc .wake .t { font-size:calc(var(--s) * 46); }
+#alc .tz { text-align:center; font-size:calc(var(--s) * 24); line-height:1.35; padding:0 22px; }
 #alc .okc { margin:0 22px; }
+#alc .okc button { font-size:calc(var(--s) * 30); }
 .wake { border-top:1.5px solid #888; padding:12px 22px 6px; text-align:center; font-size:calc(var(--s) * 19); }
 .wake .cols { display:flex; margin-top:8px; }
 .wake .cols > div { flex:1; } .wake .cols > div + div { border-left:1.5px solid #888; }
@@ -460,7 +464,7 @@ function drawAlc() {
   $("#wZl").textContent = zoneLabel();
   $("#wZ").textContent = clk(wake);
   $("#wD").textContent = clk(wake - zoneOff + devOff);
-  $("#alTz").textContent = "Phone time zone: " + (tzName ? tzName.replace(/_/g, " ") + " " : "") + "(" + tzTxt(devOff) + ")";
+  $("#alTz").innerHTML = "PHONE ZONE " + tzTxt(devOff) + (tzName ? "<br>" + tzName.replace(/_/g, " ") : "");
   save();
   fitText();
 }
