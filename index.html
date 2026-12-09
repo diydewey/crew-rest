@@ -103,7 +103,10 @@ button:disabled { border-color:#666; color:#777; }
 .foot { display:flex; gap:22px; padding:14px 22px; border-top:1.5px solid #888; }
 .foot button { flex:1; height:58px; color:var(--grn); font-size:calc(var(--s) * 18); }
 .ver { text-align:center; color:var(--dim); font-size:calc(var(--s) * 13); }
-#ver { display:flex; align-items:center; justify-content:center; gap:10px; margin:4px auto 10px; padding:6px 16px; border:none; color:var(--cyn); font-size:calc(var(--s) * 22); }
+/* the version line may sit inside the home-bar strip: less empty space under it */
+#set { padding-bottom:max(4px, calc(env(safe-area-inset-bottom) - 22px)); }
+#set .foot { padding-bottom:6px; }
+#ver { display:flex; align-items:center; justify-content:center; gap:10px; margin:0 auto; padding:6px 16px; border:none; color:var(--cyn); font-size:calc(var(--s) * 22); }
 #ver svg { width:26px; height:26px; stroke:var(--cyn); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* alarm */
