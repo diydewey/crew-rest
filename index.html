@@ -313,8 +313,9 @@ function sizeUp() {
 // Home Screen app: iOS can report a short screen after the app reloads itself (update), leaving an empty band
 // at the bottom. The app always fills the whole screen there, so take the height from the screen itself.
 function fixH() {
-  if (!navigator.standalone) return;
   const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+  // phones only: an iPad app can run in a smaller window (split screen), where the screen height is wrong
+  if (!navigator.standalone || short > 500) return;
   document.documentElement.style.setProperty("--appH", (innerWidth < innerHeight ? long : short) + "px");
 }
 fixH();
