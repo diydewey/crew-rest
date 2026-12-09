@@ -119,7 +119,9 @@ button:disabled { border-color:#666; color:#777; }
 /* alarm */
 #alBody { flex:1; overflow-y:auto; padding:16px 22px; display:flex; flex-direction:column; justify-content:center; gap:12px; }
 .aslot { display:flex; border:1.5px solid var(--line); border-radius:14px; }
-.aslot.sel { border:5px solid var(--cyn); margin:-3.5px; }
+.aslot.sel { border:5px solid var(--cyn); margin:-3.5px; animation:breathe 2.4s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { border-color:var(--cyn); box-shadow:0 0 14px 2px rgba(25,211,230,.55); }
+  50% { border-color:rgba(25,211,230,.35); box-shadow:0 0 0 0 rgba(25,211,230,0); } }
 .aslot .n { width:27%; display:flex; align-items:center; justify-content:center; border-right:1.5px solid var(--line); font-size:calc(var(--s) * 28); }
 .aslot.sel .n { border-right:3px solid var(--cyn); color:var(--cyn); }
 .aslot .r { flex:1; text-align:center; padding:8px 0; font-size:calc(var(--s) * 30); white-space:nowrap; color:var(--grn); line-height:1.35; font-variant-numeric:tabular-nums; }
