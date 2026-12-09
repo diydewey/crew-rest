@@ -239,6 +239,7 @@ button:disabled { border-color:#666; color:#777; }
 <div class="scr" id="scq">
   <div id="scqT">SET ALARM needs the <b>Crew Rest Alarm</b> shortcut on this iPhone.<br><br>Have it?</div>
   <div class="okc"><a class="getsc" data-sc id="scGet">GET SHORTCUT</a><button id="scHave">I HAVE IT</button></div>
+  <div class="okc"><button id="scAnd">ANDROID N/A</button></div>
   <div class="tz">After tapping Add Shortcut, swipe right along the bottom edge to come back.</div>
 </div>
 
@@ -358,7 +359,7 @@ function slots() {
 
 // shrink any line that would not fit its box (phone fonts differ), so text never spills or wraps
 function fitText() {
-  document.querySelectorAll(".rng,.dur,.row3 .lab,.row3 .box,.row3 .val,.aslot .r,.wake .t,#bResetAll,#scGet,#scHave").forEach(e => {
+  document.querySelectorAll(".rng,.dur,.row3 .lab,.row3 .box,.row3 .val,.aslot .r,.wake .t,#bResetAll,#scGet,#scHave,#scAnd").forEach(e => {
     if (!e.offsetParent) return;
     e.style.fontSize = "";
     const r = document.createRange(); r.selectNodeContents(e);
@@ -604,7 +605,7 @@ $("#bAlarm").onclick = () => { drawAl(); $("#al").classList.add("on"); if (!ANDR
 const SC_URL = "https://www.icloud.com/shortcuts/672238e1358b49a89124a4ed94dd9f1c";
 document.querySelectorAll("[data-sc]").forEach(a => a.href = SC_URL);
 $("#scGet").addEventListener("click", () => $("#scq").classList.remove("on"));
-$("#scHave").onclick = () => { S.set.scOk = true; save(); $("#scq").classList.remove("on"); };
+$("#scHave").onclick = $("#scAnd").onclick = () => { S.set.scOk = true; save(); $("#scq").classList.remove("on"); };
 $("#setAl").onclick = () => { drawAlc(); $("#alc").classList.add("on"); };
 $("#alCan").onclick = () => $("#alc").classList.remove("on");
 $("#alOk").onclick = () => {
