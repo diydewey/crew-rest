@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Crew Rest</title>
 <style>
-:root { --bg:#262626; --line:#e8e8e8; --dim:#777; --grn:#22e05a; --cyn:#19d3e6; --amb:#ffbf00; --red:#ff5a5a; --s:calc(min(1vw, 5.2px) / 3.75);
+:root { --bg:#262626; --line:#e8e8e8; --dim:#777; --grn:#22e05a; --cyn:#19d3e6; --amb:#ffbf00; --red:#ff5a5a; --s:calc(min(1vw, 5.2px) / 3.75); --sw:calc(min(1vw, 5.2px) / 3.75); /* --s shrinks to fit the slots, --sw never does */
   /* iOS 26 blurs a strip just below the status bar; keep content clear of it */
   --topgap:16px; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
@@ -111,6 +111,8 @@ button:disabled { border-color:#666; color:#777; }
 .sw { width:76px; height:46px; border-radius:23px; background:#555; position:relative; border:none; }
 .sw::after { content:""; position:absolute; top:7px; left:8px; width:32px; height:32px; border-radius:50%; background:#fff; transition:left .15s; }
 .sw.on { background:#555; } .sw.on::after { left:36px; background:var(--grn); }
+.tog.p4 { justify-content:center; gap:22px; }
+.off { opacity:.35; pointer-events:none; }
 .foot { display:flex; gap:22px; padding:14px 22px; border-top:1.5px solid #888; }
 .foot button { flex:1; height:58px; color:var(--grn); font-size:calc(var(--s) * 18); }
 .ver { text-align:center; color:var(--dim); font-size:calc(var(--s) * 13); }
@@ -147,9 +149,9 @@ button:disabled { border-color:#666; color:#777; }
 #setAl { margin:14px 22px 10px; height:66px; color:var(--grn); font-size:calc(var(--s) * 24); }
 
 /* guide */
-#guideBody { flex:1; overflow-y:auto; padding:10px 22px 24px; font-size:calc(var(--s) * 16); line-height:1.5; user-select:text; -webkit-user-select:text; }
-#guideBody h3 { color:var(--grn); font-weight:500; margin:18px 0 4px; font-size:calc(var(--s) * 18); }
-#guideBody .getsc { display:block; margin:10px 0; padding:14px 0; text-align:center; border:1.5px solid var(--line); border-radius:16px; color:var(--grn); text-decoration:none; font-size:calc(var(--s) * 20); }
+#guideBody { flex:1; overflow-y:auto; padding:10px 22px 24px; font-size:calc(var(--sw) * 18); line-height:1.5; user-select:text; -webkit-user-select:text; }
+#guideBody h3 { color:var(--grn); font-weight:500; margin:18px 0 4px; font-size:calc(var(--sw) * 20); }
+#guideBody .getsc { display:block; margin:10px 0; padding:14px 0; text-align:center; border:1.5px solid var(--line); border-radius:16px; color:var(--grn); text-decoration:none; font-size:calc(var(--sw) * 20); }
 #scq { z-index:11; justify-content:center; gap:28px; }
 #scqT { text-align:center; font-size:calc(var(--s) * 26); line-height:1.4; padding:0 22px; }
 #scq .okc { margin:0 22px; }
@@ -158,7 +160,7 @@ button:disabled { border-color:#666; color:#777; }
 #scq .tz { text-align:center; color:#bbb; font-size:calc(var(--s) * 19); padding:0 22px; }
 #guideBody ol, #guideBody ul { padding-left:22px; margin:4px 0 14px; }
 #guideBody p { margin:0 0 14px; }
-#guideBody #verG { margin:0 auto 14px; }
+#guideBody #verG { margin:0 auto 14px; font-size:calc(var(--sw) * 22); }
 </style>
 </head>
 <body>
@@ -246,6 +248,7 @@ button:disabled { border-color:#666; color:#777; }
       <li>START = take-off + rest-start offset. END = landing &minus; rest-end offset. The time between is split evenly across the slots.</li>
       <li>&minus; / + changes the number of slots.</li>
       <li>Tap a slot to set its length by hand (blue outline). The other slots share what is left. RST on the keypad puts that slot back to even split. A slot can be set past the max: the keypad and main page show how far the rests run past END.</li>
+      <li>4 or more slots: in Settings, 4+ PERIOD SETTINGS on CUSTOM gives the first and last rest the lengths set there (for example 2:00 or 2:30); the slots between share what is left evenly. On DEFAULT all slots split evenly. A slot set by hand still wins.</li>
       <li>RESET puts every slot back to even split and the slot count back to the start-up number.</li>
       <li>RESET ALL (bottom left) puts the whole main page back to defaults: take-off 00:00, flight time 24:00, even slots. Settings are kept.</li>
       <li>Everything is saved on the phone, so closing the app keeps the current flight.</li>
@@ -286,7 +289,7 @@ button:disabled { border-color:#666; color:#777; }
 <script>
 const APP_VER = "1.3.8";
 const $ = s => document.querySelector(s);
-const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:18, am18:true };
+const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:18, am18:true, p4On:false, p4First:120, p4Last:120 };
 const KEY = "crewrest.v1";
 
 const newFlight = n => ({ to:0, flt:1440, toSet:false, fltSet:false, n, locks:{}, alSlot:0 });
@@ -308,19 +311,25 @@ const zoneLabel = () => S.set.tzOn ? tzTxt(S.set.tzMin) : "UTC";
 function windowMins() {
   return { start: S.to + S.set.toOff, end: S.to + S.flt - S.set.ldgOff };
 }
+// a slot's fixed length: hand-set (lock) first, then the 4+ period custom first/last rest, else null (even split)
+function fixedLen(i) {
+  if (S.locks[i] != null) return S.locks[i];
+  if (S.set.p4On && S.n >= 4 && (i === 0 || i === S.n - 1)) return i === 0 ? S.set.p4First : S.set.p4Last;
+  return null;
+}
 function lockedSum(skip) {
-  let t = 0; for (const k in S.locks) if (+k < S.n && +k !== skip) t += S.locks[k]; return t;
+  let t = 0; for (let i = 0; i < S.n; i++) if (i !== skip && fixedLen(i) != null) t += fixedLen(i); return t;
 }
 function slots() {
   const { start, end } = windowMins(), ttl = end - start;
   if (ttl <= 0) return { start, end, ttl, list:[] };
   for (const k in S.locks) if (+k >= S.n) delete S.locks[k];
   const lens = [], autos = [];
-  for (let i = 0; i < S.n; i++) if (S.locks[i] == null) autos.push(i);
+  for (let i = 0; i < S.n; i++) if (fixedLen(i) == null) autos.push(i);
   const rem = Math.max(0, ttl - lockedSum(-1));
   // even slots are all the same whole minutes; any odd minute left over is dropped (rest ends a minute or two early)
   const base = autos.length ? Math.floor(rem / autos.length) : 0;
-  for (let i = 0; i < S.n; i++) lens[i] = S.locks[i] != null ? S.locks[i] : base;
+  for (let i = 0; i < S.n; i++) lens[i] = fixedLen(i) != null ? fixedLen(i) : base;
   const list = []; let t = start;
   for (let i = 0; i < S.n; i++) { list.push({ i, a:t, b:t + lens[i], len:lens[i], mod:S.locks[i] != null }); t += lens[i]; }
   return { start, end, ttl, list, over: t - end };
@@ -468,8 +477,12 @@ $("#slots").onclick = e => {
     ok: v => {
       S.locks[i] = v;
       // keep at least one slot on even split so the slots always fill the window
-      let free = []; for (let j = 0; j < S.n; j++) if (S.locks[j] == null) free.push(j);
-      if (!free.length) { const j = i === S.n - 1 ? S.n - 2 : S.n - 1; delete S.locks[j]; }
+      let free = []; for (let j = 0; j < S.n; j++) if (fixedLen(j) == null) free.push(j);
+      if (!free.length) {
+        // free up the nearest other hand-set slot, last ones first
+        const j = [...Array(S.n).keys()].reverse().find(j => j !== i && S.locks[j] != null);
+        if (j != null) delete S.locks[j];
+      }
     } });
 };
 
@@ -494,6 +507,14 @@ function drawSet() {
     <div class="card"><h3>CALCULATION REFERENCE</h3>
       <h4>REST START AFTER T/O (MINS)</h4>${stepper("", "toOff", 0, 180, 5).html}
       <h4>REST END BEFORE LANDING (MINS)</h4>${stepper("", "ldgOff", 0, 180, 5).html}
+    </div>
+    <div class="card"><h3>4+ PERIOD SETTINGS</h3>
+      <div class="tog p4"><span${st.p4On ? "" : ' class="grn"'}>DEFAULT</span><button class="sw${st.p4On ? " on" : ""}" data-t="p4On"></button><span${st.p4On ? ' class="grn"' : ""}>CUSTOM</span></div>
+      <div class="${st.p4On ? "" : "off"}">
+        <h4>FIRST REST BLOCK (HRS:MINS)</h4>${stepper("", "p4First", 30, 480, 5, dur).html}
+        <h4>LAST REST BLOCK (HRS:MINS)</h4>${stepper("", "p4Last", 30, 480, 5, dur).html}
+      </div>
+      <div class="ver" style="margin-top:10px">Used when there are 4 or more rest periods</div>
     </div>
     <div class="card"><h3>ALARM: MINS BEFORE REST END</h3>${stepper("", "alarmMin", 0, 120, 1).html}</div>
     <div class="card"><h3>CALCULATION TIME ZONE REFERENCE</h3>
