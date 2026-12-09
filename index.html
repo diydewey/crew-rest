@@ -52,7 +52,9 @@ button:disabled { border-color:#666; color:#777; }
 #ctl { display:flex; gap:12px; padding:4px 14px 8px; }
 #ctl #reset { flex:1.25; height:52px; font-size:calc(var(--s) * 24); color:var(--grn); }
 #ctl #reset:disabled { color:#777; }
-#ctl .pm { flex:.8; height:52px; font-size:calc(var(--s) * 38); color:var(--grn); display:flex; align-items:center; justify-content:center; line-height:1; padding:0; }
+#ctl .pm { flex:.8; height:52px; display:flex; align-items:center; justify-content:center; padding:0; }
+#ctl .pm svg { width:30px; height:30px; stroke:var(--grn); stroke-width:2.6; stroke-linecap:round; fill:none; }
+#ctl .pm:disabled svg { stroke:#777; }
 
 .row3 { display:flex; border-top:1.5px solid #888; }
 .row3 > div { flex:1; text-align:center; padding:4px 4px 6px; }
@@ -163,8 +165,8 @@ button:disabled { border-color:#666; color:#777; }
 
 <div id="ctl">
   <button id="reset">RESET</button>
-  <button class="pm" id="minus">&minus;</button>
-  <button class="pm" id="plus">+</button>
+  <button class="pm" id="minus" aria-label="Fewer slots"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+  <button class="pm" id="plus" aria-label="More slots"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
 </div>
 
 <div class="row3" id="inputs">
