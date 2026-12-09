@@ -1,7 +1,7 @@
 // Offline cache: the app opens instantly from the copy saved on the phone.
 // Updates: the page checks this file on every open; when CACHE changes, the new version is downloaded
 // fresh (cache:"reload" skips the 10-minute web cache), takes over, and the page reloads itself once.
-const CACHE = "crew-rest-v16";
+const CACHE = "crew-rest-v17";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-512.png", "favicon-64.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
