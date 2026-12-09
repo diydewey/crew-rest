@@ -17,13 +17,17 @@
   /* iOS 26 blurs a strip just below the status bar; keep content clear of it */
   --topgap:16px; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
-html, body { margin:0; height:100%; height:100dvh; background:var(--bg); color:#fff;
+html, body { margin:0; height:100%; height:var(--appH, 100dvh); background:var(--bg); color:#fff;
   font-family:-apple-system, "SF Pro Text", Roboto, system-ui, sans-serif; letter-spacing:.02em; }
 body { display:flex; flex-direction:column; max-width:520px; margin:0 auto; padding:calc(env(safe-area-inset-top) + var(--topgap)) 0 env(safe-area-inset-bottom); }
 button, .fld, .box, .slot { touch-action:manipulation; }
 /* iOS: the page itself never scrolls or bounces, so a swipe always goes to the list under the finger */
 html, body { overflow:hidden; overscroll-behavior:none; }
-#slots, #setBody, #alBody, #guideBody { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+#slots, #setBody, #alBody, #guideBody { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+#slots::-webkit-scrollbar, #setBody::-webkit-scrollbar, #alBody::-webkit-scrollbar, #guideBody::-webkit-scrollbar { display:none; }
+/* always-visible scroll bar (iPhone hides its own): drawn by bars() on any list with hidden content */
+.sbar { position:fixed; width:6px; border-radius:3px; background:rgba(255,255,255,.18); pointer-events:none; z-index:5; display:none; }
+.sbar i { position:absolute; left:0; width:6px; border-radius:3px; background:#ddd; }
 button { font:inherit; color:inherit; background:none; border:1.5px solid var(--line); border-radius:16px; cursor:pointer; }
 button:disabled { border-color:#666; color:#777; }
 .grn { color:var(--grn); } .cyn { color:var(--cyn); } .red { color:var(--red); }
@@ -67,7 +71,7 @@ button:disabled { border-color:#666; color:#777; }
 
 
 /* screens */
-.scr { position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+.scr { position:fixed; inset:0; height:var(--appH, auto); background:var(--bg); display:none; flex-direction:column;
   padding:calc(env(safe-area-inset-top) + var(--topgap)) 0 env(safe-area-inset-bottom); z-index:10; max-width:520px; margin:0 auto; }
 .scr.on { display:flex; }
 .top { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1.5px solid #888; font-size:calc(var(--s) * 20); }
@@ -306,8 +310,16 @@ function sizeUp() {
   while (tooTall() && k > 0.65);
 }
 // iPhone can settle the screen size (notch, home bar) after the page starts, so re-fit whenever the slot area changes size
+// Home Screen app: iOS can report a short screen after the app reloads itself (update), leaving an empty band
+// at the bottom. The app always fills the whole screen there, so take the height from the screen itself.
+function fixH() {
+  if (!navigator.standalone) return;
+  const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+  document.documentElement.style.setProperty("--appH", (innerWidth < innerHeight ? long : short) + "px");
+}
+fixH();
 let fitQueued = false;
-const refit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; sizeUp(); }); };
+const refit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fixH(); sizeUp(); }); };
 addEventListener("resize", refit);
 addEventListener("pageshow", refit);
 addEventListener("load", refit);
@@ -318,6 +330,25 @@ new ResizeObserver(() => {
   const cs = getComputedStyle(document.body), key = [innerWidth, innerHeight, cs.paddingTop, cs.paddingBottom].join("|");
   if (key !== lastKey) { lastKey = key; refit(); }
 }).observe($("#slots"));
+
+// always-visible scroll bar: a track on the right of any list that can scroll, thumb shows where you are
+const SCROLLERS = ["#slots", "#setBody", "#alBody", "#guideBody"].map(s => $(s));
+function bars() {
+  for (const el of SCROLLERS) {
+    if (!el._bar) { el._bar = document.createElement("div"); el._bar.className = "sbar"; el._bar.innerHTML = "<i></i>"; el.parentNode.appendChild(el._bar); }
+    const b = el._bar, over = el.offsetParent && el.scrollHeight > el.clientHeight + 1;
+    b.style.display = over ? "block" : "none";
+    if (!over) continue;
+    const r = el.getBoundingClientRect(), track = r.height - 12;
+    const th = Math.max(36, track * el.clientHeight / el.scrollHeight);
+    Object.assign(b.style, { top:r.top + 6 + "px", height:track + "px", left:r.right - 9 + "px" });
+    Object.assign(b.firstChild.style, { height:th + "px", top:(track - th) * el.scrollTop / (el.scrollHeight - el.clientHeight) + "px" });
+  }
+}
+let barQ = false;
+const barsSoon = () => { if (barQ) return; barQ = true; requestAnimationFrame(() => { barQ = false; bars(); }); };
+SCROLLERS.forEach(el => { el.addEventListener("scroll", barsSoon, { passive:true }); new ResizeObserver(barsSoon).observe(el); });
+new MutationObserver(barsSoon).observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:["class"] });
 
 // ---- render ----
 function render() {
