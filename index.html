@@ -103,6 +103,8 @@ button:disabled { border-color:#666; color:#777; }
 .foot { display:flex; gap:22px; padding:14px 22px; border-top:1.5px solid #888; }
 .foot button { flex:1; height:58px; color:var(--grn); font-size:calc(var(--s) * 18); }
 .ver { text-align:center; color:var(--dim); font-size:calc(var(--s) * 13); }
+#ver { display:flex; align-items:center; justify-content:center; gap:10px; margin:4px auto 10px; padding:6px 16px; border:none; color:var(--cyn); font-size:calc(var(--s) * 22); }
+#ver svg { width:26px; height:26px; stroke:var(--cyn); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* alarm */
 #alBody { flex:1; overflow-y:auto; padding:16px 22px; display:flex; flex-direction:column; justify-content:center; gap:12px; }
@@ -113,6 +115,11 @@ button:disabled { border-color:#666; color:#777; }
 .aslot .r { flex:1; text-align:center; padding:8px 0; font-size:calc(var(--s) * 30); white-space:nowrap; color:var(--grn); line-height:1.35; font-variant-numeric:tabular-nums; }
 .alTop { text-align:center; padding:12px 0; border-bottom:1.5px solid #888; font-size:calc(var(--s) * 20); }
 .alTop .step { gap:56px; margin:6px 0; }
+#alc { z-index:11; justify-content:center; gap:18px; }
+#alcT { text-align:center; font-size:calc(var(--s) * 24); line-height:1.5; }
+#alc .wake { border-bottom:1.5px solid #888; padding-bottom:12px; }
+#alc .tz { text-align:center; color:#bbb; font-size:calc(var(--s) * 19); padding:0 22px; }
+#alc .okc { margin:0 22px; }
 .wake { border-top:1.5px solid #888; padding:12px 22px 6px; text-align:center; font-size:calc(var(--s) * 19); }
 .wake .cols { display:flex; margin-top:8px; }
 .wake .cols > div { flex:1; } .wake .cols > div + div { border-left:1.5px solid #888; }
@@ -169,20 +176,28 @@ button:disabled { border-color:#666; color:#777; }
   <div class="top"><span>SETTINGS</span><button class="x" data-close>&times;</button></div>
   <div id="setBody"></div>
   <div class="foot"><button id="bGuide">APP GUIDE</button></div>
-  <div class="ver" id="ver"></div>
+  <button id="ver" aria-label="Share app link"><span id="verT"></span><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></button>
 </div>
 
 <!-- alarm -->
 <div class="scr" id="al">
   <div class="top"><span>ALARM MANAGER</span><button class="x" data-close>&times;</button></div>
-  <div class="alTop">ALARM SET
+  <div class="alTop">PICK THE REST PERIOD</div>
+  <div id="alBody"></div>
+  <button id="setAl">SET ALARM</button>
+</div>
+
+<!-- alarm confirm -->
+<div class="scr" id="alc">
+  <div id="alcT"></div>
+  <div class="alTop" style="border:none;padding:0">ALARM
     <div class="step"><button id="alM">&minus;</button><span class="v" id="alV"></span><button id="alP">+</button></div>
     MINS BEFORE REST END</div>
-  <div id="alBody"></div>
   <div class="wake">WAKE UP TIME
-    <div class="cols"><div><div id="wZl">UTC</div><div class="t" id="wZ"></div></div><div><div>DEVICE</div><div class="t" id="wD"></div></div></div>
+    <div class="cols"><div><div id="wZl">UTC</div><div class="t" id="wZ"></div></div><div><div>PHONE</div><div class="t" id="wD"></div></div></div>
   </div>
-  <button id="setAl">SET ALARM</button>
+  <div class="tz" id="alTz"></div>
+  <div class="okc"><button id="alCan">CANCEL</button><button id="alOk">SET</button></div>
 </div>
 
 <!-- guide -->
@@ -207,19 +222,22 @@ button:disabled { border-color:#666; color:#777; }
       <li>Add action <b>Create Alarm</b>: time = Dates, label "Crew Rest".</li>
       <li>In the shortcut's details, turn on <b>Receive input from Share Sheet / Text</b> if asked.</li>
     </ol>
-    SET ALARM then opens Shortcuts, which adds the alarm in the Clock app at the DEVICE time and comes back. Clock alarms ring in airplane mode and silent mode.
+    Pick the rest period, tap SET ALARM, adjust the minutes before rest end (18 to start; it remembers your last setting, also set in Settings) with &minus; / +, then tap SET. Shortcuts adds the alarm in the Clock app at the PHONE time shown and comes back. Clock alarms ring in airplane mode and silent mode.
+    <br><br>The phone time uses the time zone the phone is set to now (shown on the confirm screen). The Clock alarm keeps that clock time, so if the phone changes time zone before the alarm goes off, it rings at the wrong moment. Keep the phone on one zone in flight (airplane mode, or Settings &gt; General &gt; Date &amp; Time with Set Automatically off).
   </div>
 </div>
 
 <script>
-const APP_VER = "1.3.5";
+const APP_VER = "1.3.6";
 const $ = s => document.querySelector(s);
-const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:15 };
+const DEF = { slotsStart:3, toOff:15, ldgOff:45, tzOn:false, tzMin:0, alarmMin:18, am18:true };
 const KEY = "crewrest.v1";
 
 const newFlight = n => ({ to:0, flt:1440, toSet:false, fltSet:false, n, locks:{}, alSlot:0 });
 let S = (() => {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.set) { s.set = { ...DEF, ...s.set }; return s; } } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.set) {
+    if (!s.set.am18) s.set.alarmMin = 18;   // one-time move from the old 15-min default
+    s.set = { ...DEF, ...s.set, am18:true }; return s; } } catch (e) {}
   return { set:{ ...DEF }, ...newFlight(DEF.slotsStart) };
 })();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
@@ -393,12 +411,20 @@ function drawSet() {
       <h4>REST START AFTER T/O (MINS)</h4>${stepper("", "toOff", 0, 180, 5).html}
       <h4>REST END BEFORE LANDING (MINS)</h4>${stepper("", "ldgOff", 0, 180, 5).html}
     </div>
+    <div class="card"><h3>ALARM: MINS BEFORE REST END</h3>${stepper("", "alarmMin", 0, 120, 1).html}</div>
     <div class="card"><h3>CALCULATION TIME ZONE REFERENCE</h3>
       <div class="tog">SET USER TIME ZONE <button class="sw${st.tzOn ? " on" : ""}" data-t="tzOn"></button></div>
       ${st.tzOn ? `<h4>TIMES ON SCREEN ARE IN</h4>${stepper("", "tzMin", -720, 840, 15, tzTxt).html}` : `<div class="ver" style="margin-top:10px">Times on screen are UTC</div>`}
     </div>`;
-  $("#ver").textContent = "DIYDewey v" + APP_VER;
+  $("#verT").textContent = "DIYDewey v" + APP_VER;
 }
+$("#ver").onclick = async () => {
+  const url = "https://diydewey.github.io/crew-rest/";
+  try {
+    if (navigator.share) await navigator.share({ title:"Crew Rest", text:"Crew Rest calculator", url });
+    else { await navigator.clipboard.writeText(url); alert("Link copied:\n" + url); }
+  } catch (e) {}
+};
 $("#setBody").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.t) S.set[b.dataset.t] = !S.set[b.dataset.t];
@@ -412,25 +438,35 @@ $("#bGuide").onclick = () => $("#guide").classList.add("on");
 function drawAl() {
   const r = slots();
   if (S.alSlot >= r.list.length) S.alSlot = 0;
-  $("#alV").textContent = pad(S.set.alarmMin);
   $("#alBody").innerHTML = r.list.map(s => `<div class="aslot${s.i === S.alSlot ? " sel" : ""}" data-i="${s.i}">
     <div class="n">${s.i + 1}</div><div class="r">REST<br>${clk(s.a)} &rarr; ${clk(s.b)}</div></div>`).join("");
-  const s = r.list[S.alSlot];
-  $("#wZl").textContent = zoneLabel();
-  if (!s) { $("#wZ").textContent = $("#wD").textContent = "--:--"; $("#setAl").disabled = true; return; }
+  $("#setAl").disabled = !r.list[S.alSlot];
+  save();
+  fitText();
+}
+// confirm screen: rest period, minutes before rest end (remembered), wake time in UTC/user zone and phone zone
+function drawAlc() {
+  const s = slots().list[S.alSlot]; if (!s) return;
   const wake = s.b - S.set.alarmMin;
   const devOff = -new Date().getTimezoneOffset(), zoneOff = S.set.tzOn ? S.set.tzMin : 0;
+  let tzName = ""; try { tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  $("#alcT").innerHTML = `REST ${s.i + 1}<br><span class="grn">${clk(s.a)} &rarr; ${clk(s.b)}</span> ${zoneLabel()}`;
+  $("#alV").textContent = pad(S.set.alarmMin);
+  $("#wZl").textContent = zoneLabel();
   $("#wZ").textContent = clk(wake);
   $("#wD").textContent = clk(wake - zoneOff + devOff);
-  $("#setAl").disabled = false;
+  $("#alTz").textContent = "Phone time zone: " + (tzName ? tzName.replace(/_/g, " ") + " " : "") + "(" + tzTxt(devOff) + ")";
   save();
   fitText();
 }
 $("#alBody").onclick = e => { const el = e.target.closest(".aslot"); if (el) { S.alSlot = +el.dataset.i; drawAl(); } };
-$("#alM").onclick = () => { S.set.alarmMin = Math.max(0, S.set.alarmMin - 1); drawAl(); };
-$("#alP").onclick = () => { S.set.alarmMin = Math.min(120, S.set.alarmMin + 1); drawAl(); };
+$("#alM").onclick = () => { S.set.alarmMin = Math.max(0, S.set.alarmMin - 1); drawAlc(); };
+$("#alP").onclick = () => { S.set.alarmMin = Math.min(120, S.set.alarmMin + 1); drawAlc(); };
 $("#bAlarm").onclick = () => { drawAl(); $("#al").classList.add("on"); };
-$("#setAl").onclick = () => {
+$("#setAl").onclick = () => { drawAlc(); $("#alc").classList.add("on"); };
+$("#alCan").onclick = () => $("#alc").classList.remove("on");
+$("#alOk").onclick = () => {
+  $("#alc").classList.remove("on");
   location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent("Crew Rest Alarm")
     + "&input=text&text=" + encodeURIComponent($("#wD").textContent);
 };
