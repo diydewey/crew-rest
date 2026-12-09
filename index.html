@@ -296,7 +296,10 @@ const newFlight = n => ({ to:0, flt:1440, toSet:false, fltSet:false, n, locks:{}
 let S = (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.set) {
     if (!s.set.am18) s.set.alarmMin = 18;   // one-time move from the old 15-min default
-    s.set = { ...DEF, ...s.set, am18:true }; return s; } } catch (e) {}
+    s.set = { ...DEF, ...s.set, am18:true };
+    // any missing or broken saved setting (e.g. NaN saved as null) goes back to its default
+    for (const k in DEF) if (typeof s.set[k] !== typeof DEF[k] || Number.isNaN(s.set[k])) s.set[k] = DEF[k];
+    return s; } } catch (e) {}
   return { set:{ ...DEF }, ...newFlight(DEF.slotsStart) };
 })();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
