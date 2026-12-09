@@ -143,6 +143,7 @@ button:disabled { border-color:#666; color:#777; }
 /* guide */
 #guideBody { flex:1; overflow-y:auto; padding:10px 22px 24px; font-size:calc(var(--s) * 16); line-height:1.5; user-select:text; -webkit-user-select:text; }
 #guideBody h3 { color:var(--grn); font-weight:500; margin:18px 0 4px; font-size:calc(var(--s) * 18); }
+#guideBody .getsc { display:block; margin:10px 0; padding:14px 0; text-align:center; border:1.5px solid var(--line); border-radius:16px; color:var(--grn); text-decoration:none; font-size:calc(var(--s) * 20); }
 #guideBody ol, #guideBody ul { padding-left:22px; margin:4px 0; }
 </style>
 </head>
@@ -231,7 +232,10 @@ button:disabled { border-color:#666; color:#777; }
     <h3>Opening and updates</h3>
     The app is saved on the phone, so it opens instantly and works with no signal (airplane mode included). Each time it opens with a connection, it checks for a new version in the background. If there is one, it downloads it and reloads itself once (a quick blink). The version is shown at the bottom of Settings.
     <h3>Alarms (one-time setup)</h3>
-    A web app cannot set the iPhone Clock alarm by itself, so SET ALARM hands the time to a Shortcut. Build it once:
+    A web app cannot set the iPhone Clock alarm by itself, so SET ALARM hands the time to a Shortcut named <b>Crew Rest Alarm</b>. Get it ready-made:
+    <a class="getsc" href="https://www.icloud.com/shortcuts/672238e1358b49a89124a4ed94dd9f1c">GET ALARM SHORTCUT</a>
+    Tap it, then tap <b>Add Shortcut</b>. Keep the name as it is.
+    <br><br>Or build it by hand:
     <ol>
       <li>Open the <b>Shortcuts</b> app, tap <b>+</b>, name it exactly <b>Crew Rest Alarm</b>.</li>
       <li>Tap the <b>&#9432;</b> (details) button, turn on <b>Show in Share Sheet</b>, tap Done. A block <b>Receive Any input from Share Sheet</b> appears at the top: this is what lets the shortcut take the time from the app.</li>
